@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contagem Diária Sushi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #faf6f1; color: #1c2b2a; }
+
+  .header { background: linear-gradient(135deg, #0f3d3a, #0a2826); color: white; padding: 24px 32px; }
+  .header h1 { font-size: 24px; font-weight: 700; }
+  .header p { font-size: 13px; color: #9fc9c2; margin-top: 4px; }
+
+  .start-screen { max-width: 520px; margin: 60px auto; background: white; border-radius: 16px; padding: 40px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+  .start-screen h2 { font-size: 20px; margin-bottom: 24px; color: #1c2b2a; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: #5b6f6d; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input { width: 100%; padding: 12px 16px; border: 2px solid #e4ded5; border-radius: 8px; font-size: 15px; transition: border-color 0.2s; }
+  .form-group input:focus { outline: none; border-color: #0f766e; }
+
+  .btn-start { width: 100%; padding: 14px; background: linear-gradient(135deg, #0f766e, #0a2826); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  .btn-start:hover { opacity: 0.95; transform: translateY(-1px); }
+
+  .info-bar { background: #e6f4f1; padding: 8px 20px; font-size: 13px; color: #0f5b54; display: flex; gap: 20px; align-items: center; border-bottom: 1px solid #c7e6e0; flex-wrap: wrap; }
+  .info-bar strong { color: #0a2826; }
+  .progress-bar { height: 4px; background: #e4ded5; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #0f766e, #e8704f); transition: width 0.3s; }
+
+  .content { max-width: 900px; margin: 0 auto; padding: 20px 16px 100px; }
+
+  /* Menu de tipos */
+  #menuView h2 { font-size: 16px; color: #5b6f6d; font-weight: 700; margin: 20px 0 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tipo-buttons { display: flex; flex-direction: column; gap: 14px; }
+  .tipo-btn { display: flex; align-items: center; gap: 16px; background: white; border: none; border-left: 6px solid var(--accent); border-radius: 12px; padding: 20px 22px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.06); transition: transform 0.15s, box-shadow 0.15s; text-align: left; width: 100%; }
+  .tipo-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.1); }
+  .tipo-icon { font-size: 30px; }
+  .tipo-text { flex: 1; }
+  .tipo-label { font-size: 17px; font-weight: 700; color: #1c2b2a; }
+  .tipo-sub { font-size: 12px; color: #8a9b99; margin-top: 2px; }
+  .tipo-badge { background: var(--accent); color: white; border-radius: 20px; padding: 5px 14px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+  /* Tela de preenchimento */
+  #fillHeader { display: flex; align-items: center; gap: 14px; max-width: 900px; margin: 0 auto; padding: 16px 16px 4px; flex-wrap: wrap; }
+  .back-btn { background: #e4ded5; color: #1c2b2a; border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .back-btn:hover { background: #d5cdc1; }
+  #fillTitle { font-size: 18px; font-weight: 700; flex: 1; }
+  #fillBadge { background: #1c2b2a; color: white; border-radius: 20px; padding: 5px 14px; font-size: 13px; font-weight: 700; }
+
+  .category-block { background: white; border-radius: 12px; margin-bottom: 16px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+  .category-header { background: #0f766e; color: white; padding: 12px 20px; font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+  .category-header .toggle { font-size: 18px; }
+  .category-header .count-badge { background: rgba(255,255,255,0.25); border-radius: 20px; padding: 2px 10px; font-size: 12px; }
+  .category-subtitle { background: #f0ebe3; color: #5b6f6d; font-size: 12px; font-weight: 700; padding: 6px 20px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+  .items-table { width: 100%; border-collapse: collapse; }
+  .items-table thead th { background: #f5f1ea; padding: 10px 16px; text-align: left; font-size: 12px; font-weight: 700; color: #5b6f6d; text-transform: uppercase; letter-spacing: 0.4px; }
+  .items-table tbody tr { border-bottom: 1px solid #f0ebe3; }
+  .items-table tbody tr:hover { background: #faf8f4; }
+  .items-table td { padding: 10px 16px; font-size: 14px; }
+  .qty-input { width: 90px; padding: 6px 10px; border: 2px solid #e4ded5; border-radius: 6px; font-size: 14px; text-align: center; transition: border-color 0.2s; }
+  .qty-input:focus { outline: none; border-color: #0f766e; background: #e6f4f1; }
+  .qty-input.filled { border-color: #16a34a; background: #f0fdf4; }
+
+  .sticky-footer { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 2px solid #e4ded5; padding: 12px 24px; display: flex; gap: 12px; justify-content: center; z-index: 200; box-shadow: 0 -4px 12px rgba(0,0,0,0.08); }
+  .btn { padding: 11px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-warning { background: #b45309; color: white; }
+  .btn-warning:hover { background: #92400e; }
+  .btn-success { background: #0f766e; color: white; }
+  .btn-success:hover { background: #0a5b55; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal { background: white; border-radius: 16px; width: 100%; max-width: 680px; max-height: 85vh; overflow-y: auto; }
+  .modal-header { background: #0a2826; color: white; padding: 20px 24px; border-radius: 16px 16px 0 0; }
+  .modal-header h3 { font-size: 18px; }
+  .modal-header p { font-size: 12px; color: #9fc9c2; margin-top: 4px; }
+  .modal-body { padding: 20px 24px; }
+  .mirror-text { font-family: monospace; font-size: 13px; white-space: pre-wrap; background: #f5f1ea; padding: 16px; border-radius: 8px; border: 1px solid #e4ded5; max-height: 300px; overflow-y: auto; line-height: 1.6; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #e4ded5; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Start Screen -->
+<div id="startScreen">
+  <div class="header">
+    <h1>🍣 CONTAGEM DIÁRIA SUSHI</h1>
+    <p>Saldo inicial · entrada · saída · saldo final</p>
+  </div>
+  <div class="start-screen">
+    <h2>Iniciar Nova Contagem</h2>
+    <div class="form-group">
+      <label>Nome do Responsável</label>
+      <input type="text" id="responsible" placeholder="Digite seu nome completo" />
+    </div>
+    <div class="form-group">
+      <label>Data da Contagem</label>
+      <input type="date" id="countDate" />
+    </div>
+    <button class="btn-start" onclick="startCount()">Iniciar Contagem →</button>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp" class="hidden">
+  <div class="header">
+    <h1>🍣 CONTAGEM DIÁRIA SUSHI</h1>
+    <p>Escolha o tipo de contagem e preencha as quantidades</p>
+  </div>
+  <div class="info-bar">
+    <span>👤 Responsável: <strong id="infoResp"></strong></span>
+    <span>📅 Data: <strong id="infoDate"></strong></span>
+    <span id="infoProgress" style="margin-left:auto"></span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+  <!-- Menu de tipos -->
+  <div id="menuView" class="content">
+    <h2>Escolha o tipo de contagem</h2>
+    <div class="tipo-buttons" id="tipoButtons"></div>
+  </div>
+
+  <!-- Cabeçalho da tela de preenchimento -->
+  <div id="fillHeader" class="hidden">
+    <button class="back-btn" onclick="showMenu()">← Voltar ao Menu</button>
+    <span id="fillTitle"></span>
+    <span id="fillBadge"></span>
+  </div>
+
+  <div id="section-saldo_inicial" class="content hidden"></div>
+  <div id="section-entrada" class="content hidden"></div>
+  <div id="section-saida" class="content hidden"></div>
+  <div id="section-saldo_final" class="content hidden"></div>
+
+  <div class="sticky-footer">
+    <button class="btn btn-warning" onclick="clearAll()">🗑 Limpar Tudo</button>
+    <button class="btn btn-success" onclick="showMirror()" style="font-size:16px;padding:13px 32px;">📊 REVISAR E ENVIAR</button>
+  </div>
+</div>
+
+<!-- Mirror Modal -->
+<div id="mirrorModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📋 Espelho da Contagem</h3>
+      <p>Revisão antes de enviar para a planilha</p>
+    </div>
+    <div class="modal-body">
+      <div class="mirror-text" id="mirrorContent"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" style="background:#e4ded5;color:#1c2b2a" onclick="closeMirror()">Fechar</button>
+      <button class="btn btn-success" id="sendBtn" onclick="enviarParaPlanilha()">📤 Enviar para Planilha</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ⚠️ COLE AQUI A MESMA URL DO APP SCRIPT USADA NO APP DE ESTOQUE
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx5zEG18KfEhQG6ko6EpkOUdV_evcWRyFaQ7Ch0vvCOf-MagceaAy6ptIhs7iMmmAO7jA/exec";
+
+// ---- TIPOS ----
+const TIPOS = [
+  { key: 'saldo_inicial', label: 'SALDO INICIAL', sub: 'Contagem no início do expediente', icon: '📥', accent: '#0f766e' },
+  { key: 'entrada',       label: 'ENTRADA',        sub: 'Mercadoria que chegou',          icon: '➕', accent: '#16a34a' },
+  { key: 'saida',         label: 'SAÍDA',          sub: 'Mercadoria que saiu/usada',       icon: '➖', accent: '#ea580c' },
+  { key: 'saldo_final',   label: 'SALDO FINAL',    sub: 'Contagem no fim do expediente',   icon: '📤', accent: '#7c3aed' }
+];
+
+// ---- DATA ----
+const sushiData = [
+  { cat: "FREEZER 1", subtitle: null, items: [
+    "Filé de Frango kg","Coxa e Sobrecoxa Sem Osso kg","Polvo Juliana kg","Costela kg",
+    "Sobre Paleta kg","Batata Frita und","Salsicha kg","Drumet kg","Ling Calabresa kg",
+    "Filé Mignon Sup Peça unid","Filé de Frango Cliente kg"
+  ]},
+  { cat: "FREEZER 2", subtitle: null, items: [
+    "Cavalinha (KG)","Paleta Suíno Copalombo (KG)","Edamame und","Foie Gras kg (0,5 KG)",
+    "Kani unidade (1 EMB 200 GR)","Massa de Guioza unidade (1 EMB 30 UN)","Massa de Harumake unid",
+    "KILO Lagostim G (1 CX 2,5 KG) Severino","KILO Lagostim G (1 CX 2,5 KG) Juliana"
+  ]},
+  { cat: "FREEZER 3 (CHEF)", subtitle: null, items: [
+    "Camarão 26x30 Espeto UND","Camarão 11/15 UNID","Tempurá/Tepan/Hot UNID","Namorado - Tepan UNID",
+    "Costela Marinada UNID","Salmão - Tepan (PC 3 UN) UNIDADE",
+    "Black Cod Marinado UNIDADE","Robata - Filé Mignon UNIDADE","Filé Mignon - Tepan/Furai UNIDADE",
+    "Filé Mignon - Yakissoba UNIDADE","Frango Tepan/Furai UNIDADE","Robata de Lagostim (PÇ COM 3 UN) UNDIADE",
+    "Tataki de Mignon UNIDADE","Purê de Batata com Wasabi UNIDADE","Korokke KILO",
+    "Wonton KILO","Costela KILO","Peixe Empanado Bao KILO",
+    "Porco Empanado Tonkatsu KILO","Recheio Guioza Porco UNIDADE","Recheio Wonton UNIDADE",
+    "Molho Curry Namorado UNIDADE","Kimchi UNIDADE","Lagostin Juliana UNIDADE"
+  ]},
+  { cat: "FREEZER 4", subtitle: null, items: [
+    "Enguia Congelada KILO","Vieira Porcionada (UNID)","Camarão Cru 61x70 - Recheio (KG)",
+    "Camarão Médio Cru 26x30 (KG)","Camarão Médio Coz 26/30 Porc. (Sushi) UNIDADE","Polvo 3/4 KG",
+    "Agulhão Limpo (KG)","Haddock Defumado UNIDADE","Yelowtail (KG)",
+    "Carne de Siri (KG)","King Crab (Centolla) - Inteira UNIDADE","King Crab (Centolla) - Apara c/ Siri UNIDADE",
+    "King Crab (Centolla) - Porc para Sushi UNIDADE","King Crab (Centolla) - Porc para Sashimi UNIDADE",
+    "Lagostim Limpa UNIDADE","Ovas de Ikura KILO","Uni Fresco KILO"
+  ]},
+  { cat: "FREEZER 6", subtitle: null, items: [
+    "Mochi - Doce de Leite (1 UNID)","Mochi - Nutela (1 UNID)","Mochi - Chá Verde (1 UNID)",
+    "Mochi - Lichia (1 UNID)","Massago Black (Emb 0,5 KG)","Massago Laranja (Emb 0,5 KG)",
+    "Sorvete Tapioca (1 CX 2L)","Sorvete Queijo (1 CX 5L)","Sorvete Vanilla (1 CX 5L)",
+    "Bala de Coco UNIDADE","Pão Bao UNIDADE","Mix de Frutas Vermelhas UNIDADE","Tortillas de Trigo 20cm Congeladas UNIDADE",
+    "Sio Mai de Camarão (Porc) KILO"
+  ]},
+  { cat: "GELADEIRA 13 - PEIXE BRANCO", subtitle: "Namorado", items: [
+    "Lombo de Peixe BCO Tam. G","olho de cao","cavala","xerelete","pescada amarela"
+  ]},
+  { cat: "GELADEIRA 13 - SALMÃO", subtitle: "Salmão", items: [
+    "Filete de Salmão Inteiro/Fornecedor UNIDADE","Lombo para Sushi KILO","Lombo para Sashimi KILO","Cozinha/Filête KILO"
+  ]},
+  { cat: "GELADEIRA 13 - POLVO", subtitle: "Polvo Congelado", items: [
+    "1 PCT COM 3 Unidades","1 PCT COM 2 Unidades"
+  ]},
+  { cat: "GELADEIRA NOVA - ATUM", subtitle: "Atum", items: [
+    "Atum Inteiro KILO","Lombo Atum KILO","Rabo Atum KILO","Lombo Atum KILO"
+  ]}
+];
+
+// Total de itens (por tipo, já que a lista é igual nos 4 tipos)
+const TOTAL_ITEMS = sushiData.reduce((sum, cat) => sum + cat.items.length, 0);
+
+// State
+let responsible = '', countDate = '', counts = {}, currentTipo = null;
+
+function startCount() {
+  responsible = document.getElementById('responsible').value.trim();
+  countDate = document.getElementById('countDate').value;
+  if (!responsible || !countDate) { alert('Por favor, preencha o nome do responsável e a data!'); return; }
+
+  const d = new Date(countDate + 'T00:00:00');
+  document.getElementById('infoResp').textContent = responsible;
+  document.getElementById('infoDate').textContent = d.toLocaleDateString('pt-BR');
+
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+
+  buildTipoButtons();
+  TIPOS.forEach(t => buildSection(t.key));
+  showMenu();
+  updateProgress();
+}
+
+function buildTipoButtons() {
+  const wrap = document.getElementById('tipoButtons');
+  wrap.innerHTML = '';
+  TIPOS.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'tipo-btn';
+    btn.style.setProperty('--accent', t.accent);
+    btn.onclick = () => showTipo(t.key);
+    btn.innerHTML = `
+      <span class="tipo-icon">${t.icon}</span>
+      <span class="tipo-text">
+        <div class="tipo-label">${t.label}</div>
+        <div class="tipo-sub">${t.sub}</div>
+      </span>
+      <span class="tipo-badge" id="menuBadge-${t.key}">0/${TOTAL_ITEMS}</span>
+    `;
+    wrap.appendChild(btn);
+  });
+}
+
+function buildSection(tipoKey) {
+  const container = document.getElementById(`section-${tipoKey}`);
+  container.innerHTML = '';
+
+  sushiData.forEach((cat, ci) => {
+    const block = document.createElement('div');
+    block.className = 'category-block';
+
+    const hdr = document.createElement('div');
+    hdr.className = 'category-header';
+    hdr.innerHTML = `<span>${cat.cat}</span><div style="display:flex;gap:10px;align-items:center"><span class="count-badge" id="badge-${tipoKey}-${ci}">0/${cat.items.length}</span><span class="toggle">▲</span></div>`;
+
+    const body = document.createElement('div');
+    body.id = `catbody-${tipoKey}-${ci}`;
+
+    if (cat.subtitle) {
+      const sub = document.createElement('div');
+      sub.className = 'category-subtitle';
+      sub.textContent = `🐟 ${cat.subtitle}`;
+      body.appendChild(sub);
+    }
+
+    const table = document.createElement('table');
+    table.className = 'items-table';
+    table.innerHTML = `<thead><tr><th>PRODUTO</th><th>QTD</th></tr></thead>`;
+    const tbody = document.createElement('tbody');
+
+    cat.items.forEach((name, ii) => {
+      const key = `${tipoKey}-${ci}-${ii}`;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${name}</td>
+        <td><input class="qty-input" type="number" id="inp-${key}" step="0.01" min="0" placeholder="—" oninput="onInput('${key}','${tipoKey}',${ci})" /></td>`;
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    body.appendChild(table);
+    block.appendChild(hdr);
+    block.appendChild(body);
+
+    hdr.addEventListener('click', () => {
+      const b = document.getElementById(`catbody-${tipoKey}-${ci}`);
+      const tog = hdr.querySelector('.toggle');
+      if (b.style.display === 'none') { b.style.display = ''; tog.textContent = '▲'; }
+      else { b.style.display = 'none'; tog.textContent = '▼'; }
+    });
+
+    container.appendChild(block);
+  });
+}
+
+function onInput(key, tipoKey, ci) {
+  const inp = document.getElementById(`inp-${key}`);
+  const val = inp.value;
+  counts[key] = val;
+  inp.classList.toggle('filled', val !== '');
+
+  const cat = sushiData[ci];
+  let filled = 0;
+  cat.items.forEach((_, ii) => {
+    const v = counts[`${tipoKey}-${ci}-${ii}`];
+    if (v !== undefined && v !== '') filled++;
+  });
+  const badge = document.getElementById(`badge-${tipoKey}-${ci}`);
+  if (badge) badge.textContent = `${filled}/${cat.items.length}`;
+
+  updateProgress();
+}
+
+function countFilledForTipo(tipoKey) {
+  let filled = 0;
+  sushiData.forEach((cat, ci) => {
+    cat.items.forEach((_, ii) => {
+      const v = counts[`${tipoKey}-${ci}-${ii}`];
+      if (v !== undefined && v !== '') filled++;
+    });
+  });
+  return filled;
+}
+
+function updateProgress() {
+  let totalFilled = 0;
+  TIPOS.forEach(t => {
+    const filled = countFilledForTipo(t.key);
+    totalFilled += filled;
+    const menuBadge = document.getElementById(`menuBadge-${t.key}`);
+    if (menuBadge) menuBadge.textContent = `${filled}/${TOTAL_ITEMS}`;
+    if (currentTipo === t.key) {
+      const fillBadge = document.getElementById('fillBadge');
+      if (fillBadge) fillBadge.textContent = `${filled}/${TOTAL_ITEMS} itens`;
+    }
+  });
+  const totalGeral = TOTAL_ITEMS * TIPOS.length;
+  const pct = totalGeral ? Math.round(totalFilled / totalGeral * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('infoProgress').textContent = `${totalFilled}/${totalGeral} itens preenchidos (${pct}%)`;
+}
+
+function showMenu() {
+  currentTipo = null;
+  document.getElementById('menuView').classList.remove('hidden');
+  document.getElementById('fillHeader').classList.add('hidden');
+  TIPOS.forEach(t => document.getElementById(`section-${t.key}`).classList.add('hidden'));
+  updateProgress();
+}
+
+function showTipo(tipoKey) {
+  currentTipo = tipoKey;
+  const t = TIPOS.find(x => x.key === tipoKey);
+  document.getElementById('menuView').classList.add('hidden');
+  document.getElementById('fillHeader').classList.remove('hidden');
+  document.getElementById('fillTitle').innerHTML = `${t.icon} ${t.label}`;
+  document.getElementById('fillTitle').style.color = t.accent;
+  TIPOS.forEach(x => document.getElementById(`section-${x.key}`).classList.toggle('hidden', x.key !== tipoKey));
+  updateProgress();
+}
+
+function buildMirrorText() {
+  const d = new Date(countDate + 'T00:00:00');
+  let txt = `ESPELHO DA CONTAGEM DIÁRIA SUSHI\n`;
+  txt += `================================\n`;
+  txt += `Responsavel: ${responsible}\n`;
+  txt += `Data: ${d.toLocaleDateString('pt-BR')}\n`;
+  txt += `================================\n\n`;
+
+  TIPOS.forEach(t => {
+    txt += `=== ${t.label} ===\n`;
+    let tipoHasItems = false;
+    sushiData.forEach((cat, ci) => {
+      let catHasItems = false;
+      let catTxt = `[${cat.cat}${cat.subtitle ? ' - ' + cat.subtitle : ''}]\n`;
+      cat.items.forEach((name, ii) => {
+        const v = counts[`${t.key}-${ci}-${ii}`];
+        if (v !== undefined && v !== '') {
+          catHasItems = true;
+          tipoHasItems = true;
+          catTxt += `  ${name} | ${v}\n`;
+        }
+      });
+      if (catHasItems) txt += catTxt;
+    });
+    if (!tipoHasItems) txt += `  (nenhum item preenchido)\n`;
+    txt += '\n';
+  });
+
+  txt += `================================\n`;
+  txt += `Fim da contagem`;
+  return txt;
+}
+
+function showMirror() {
+  document.getElementById('mirrorContent').textContent = buildMirrorText();
+  document.getElementById('mirrorModal').classList.remove('hidden');
+}
+
+function closeMirror() {
+  document.getElementById('mirrorModal').classList.add('hidden');
+}
+
+function showSendResult(success, detail) {
+  const old = document.getElementById('sushiOverlay');
+  if (old) old.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'sushiOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;';
+
+  const icon = success ? '✅' : '⚠️';
+  const title = success ? 'Enviado para a planilha!' : 'Não foi possível enviar';
+  const color = success ? '#0f766e' : '#b45309';
+
+  overlay.innerHTML = `
+    <div style="background:white;border-radius:20px;padding:36px 32px;max-width:480px;width:100%;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,0.4);">
+      <div style="font-size:56px;margin-bottom:12px;">${icon}</div>
+      <h2 style="font-size:20px;color:#1c2b2a;margin-bottom:8px;">${title}</h2>
+      <p style="color:#5b6f6d;font-size:14px;margin-bottom:24px;">${detail}</p>
+      <button onclick="document.getElementById('sushiOverlay').remove()"
+        style="display:block;width:100%;background:${color};color:white;border:none;padding:14px 24px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;">
+        OK, entendi
+      </button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+function montarItensParaEnvio() {
+  const items = [];
+  TIPOS.forEach(t => {
+    sushiData.forEach((cat, ci) => {
+      cat.items.forEach((name, ii) => {
+        const v = counts[`${t.key}-${ci}-${ii}`];
+        if (v !== undefined && v !== '') {
+          items.push({
+            tipo: t.label,
+            categoria: cat.subtitle ? `${cat.cat} (${cat.subtitle})` : cat.cat,
+            produto: name,
+            quantidade: parseFloat(v)
+          });
+        }
+      });
+    });
+  });
+  return items;
+}
+
+async function enviarParaPlanilha() {
+  if (!SCRIPT_URL || SCRIPT_URL.indexOf('COLE_AQUI') !== -1) {
+    alert('Configure a URL do Apps Script na constante SCRIPT_URL antes de enviar.');
+    return;
+  }
+
+  const items = montarItensParaEnvio();
+  if (items.length === 0) {
+    alert('Nenhum item foi preenchido ainda!');
+    return;
+  }
+
+  const dateStr = new Date(countDate + 'T00:00:00').toLocaleDateString('pt-BR');
+  const payload = { app: 'sushi', responsavel: responsible, data: dateStr, items: items };
+
+  const btn = document.getElementById('sendBtn');
+  const originalText = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = 'Enviando...'; btn.disabled = true; }
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    closeMirror();
+    showSendResult(true, `${items.length} item(ns) enviados para a planilha.`);
+  } catch (err) {
+    showSendResult(false, 'Verifique sua conexão e se a URL do Apps Script está correta.');
+  } finally {
+    if (btn) { btn.textContent = originalText; btn.disabled = false; }
+  }
+}
+
+function clearAll() {
+  if (!confirm('Deseja limpar TODAS as quantidades preenchidas (nos 4 tipos)?')) return;
+  counts = {};
+  document.querySelectorAll('.qty-input').forEach(i => { i.value = ''; i.classList.remove('filled'); });
+  document.querySelectorAll('.count-badge').forEach(b => {
+    const parts = b.textContent.split('/');
+    b.textContent = `0/${parts[1]}`;
+  });
+  updateProgress();
+}
+
+// Set today's date as default
+document.getElementById('countDate').valueAsDate = new Date();
+</script>
+</body>
+</html>
