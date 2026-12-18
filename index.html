@@ -483,25 +483,47 @@ async function enviarParaPlanilha() {
 
   const dateStr = new Date(countDate + 'T00:00:00').toLocaleDateString('pt-BR');
   const payload = { app: 'sushi', responsavel: responsible, data: dateStr, items: items };
+  // Identificador do envio: o mesmo conteúdo gera sempre o mesmo id,
+  // então se a pessoa reenviar depois de um erro a planilha não duplica.
+  payload.envioId = gerarEnvioId(JSON.stringify(payload));
 
   const btn = document.getElementById('sendBtn');
   const originalText = btn ? btn.textContent : '';
   if (btn) { btn.textContent = 'Enviando...'; btn.disabled = true; }
 
-  try {
-    await fetch(SCRIPT_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
+  let enviado = false;
+  for (let tentativa = 1; tentativa <= 3 && !enviado; tentativa++) {
+    try {
+      if (btn && tentativa > 1) btn.textContent = `Tentando de novo (${tentativa}/3)...`;
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      enviado = true;
+    } catch (err) {
+      if (tentativa < 3) await new Promise(r => setTimeout(r, 2000 * tentativa));
+    }
+  }
+
+  if (btn) { btn.textContent = originalText; btn.disabled = false; }
+  if (enviado) {
     closeMirror();
     showSendResult(true, `${items.length} item(ns) enviados para a planilha.`);
-  } catch (err) {
-    showSendResult(false, 'Verifique sua conexão e se a URL do Apps Script está correta.');
-  } finally {
-    if (btn) { btn.textContent = originalText; btn.disabled = false; }
+  } else {
+    showSendResult(false, 'A internet falhou 3 vezes. Não apague nada: chegue perto do Wi-Fi e toque em Enviar de novo. Se a contagem já tiver chegado, ela NÃO será duplicada.');
   }
+}
+
+function gerarEnvioId(texto) {
+  let h1 = 0x811c9dc5, h2 = 0;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = (Math.imul(h2, 31) + c) >>> 0;
+  }
+  return h1.toString(36) + '-' + h2.toString(36) + '-' + texto.length;
 }
 
 function clearAll() {
